@@ -180,7 +180,7 @@ await runBot({
       const f = flow(c, slot, 250);
       const buyShare = f.buySol + f.sellSol > 0 ? f.buySol / (f.buySol + f.sellSol) : 0;
       const nearPeak = c.peak > 0 && c.price >= c.peak * 0.9;
-      if (ratio < 1.08 || !nearPeak || buyShare < 0.55 || f.buys < 5) continue;
+      if (ratio < 99 || !nearPeak || buyShare < 0.55 || f.buys < 5) continue;
       if (valueSol >= eq * 0.3) continue;
       const capSol = Number(state.maxBuyLamports(mint)) / SOL;
       const want = Math.min(capSol * 0.98, eq * 0.08, freeSol * 0.35, eq * 0.3 - valueSol);
