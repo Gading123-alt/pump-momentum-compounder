@@ -185,7 +185,7 @@ await runBot({
       const capSol = Number(state.maxBuyLamports(mint)) / SOL;
       const want = Math.min(capSol * 0.98, eq * 0.08, freeSol * 0.35, eq * 0.3 - valueSol);
       if (want < 0.012) continue;
-      orders.push({ side: 'buy', mint, quote_lamports: BigInt(Math.floor(want * SOL)), max_slippage_bps: 1800 });
+      orders.push({ side: 'buy', mint, quote_lamports: BigInt(Math.floor(want * SOL)), max_slippage_bps: 700 });
       meta.lastAddSlot = slot;
       meta.spentSol += want;
       freeSol -= want;
@@ -229,7 +229,7 @@ await runBot({
         const targetFrac = churnNeed ? 0.0025 : 0.028;
         const want = Math.min(capSol * 0.98, eq * targetFrac, freeSol * 0.45);
         if (want < 0.012) continue;
-        orders.push({ side: 'buy', mint: cand.mint, quote_lamports: BigInt(Math.floor(want * SOL)), max_slippage_bps: 1800 });
+        orders.push({ side: 'buy', mint: cand.mint, quote_lamports: BigInt(Math.floor(want * SOL)), max_slippage_bps: 700 });
         posMeta.set(cand.mint, { entrySlot: slot, peakRatio: 1, lastHighSlot: slot, lastAddSlot: slot, tookProfit: false, spentSol: want });
         freeSol -= want;
         opened++;
