@@ -210,11 +210,12 @@ await runBot({
         const f60 = flow(c, slot, 70);
         const buyShare = f.buySol + f.sellSol > 0 ? f.buySol / (f.buySol + f.sellSol) : 0;
         if (f.topShare > 0.4) continue;
-        const fresh = age <= 2500 && f.buys >= 12 && f.uniq >= 8 && buyShare >= 0.72 && f.mom >= 0.25 && f.mom <= 1.2;
+        const fresh = age <= 2500 && f.buys >= 12 && f.uniq >= 8 && buyShare >= 0.72 && f.mom >= 0.4 && f.mom <= 0.95;
         const established = false;
         const churn = churnNeed && f.buys >= 7 && f.uniq >= 5 && buyShare >= 0.6 && f.mom >= 0.08;
         if (!fresh && !established && !churn) continue;
-        if (f60.mom < -0.09) continue; // already rolling over
+        if (f60.mom < -0.02) continue; // already rolling over
+        if (c.peak > 0 && c.price < c.peak * 0.97) continue; // only near highs
         const score = Math.min(f.mom, 2) * 2 + Math.min(f.uniq, 30) / 12 + buyShare + Math.log10(c.reserveSol + 1) - Math.max(0, age - 5000) / 20000;
         cands.push({ mint, score, c });
       }
