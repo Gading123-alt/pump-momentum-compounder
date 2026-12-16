@@ -197,20 +197,20 @@ await runBot({
     const slotsElapsed = slot - startSlot;
     // Guardrail pressure: if distinct round trips lag, loosen and shrink.
     const churnNeed = roundTripped.size < 20 && slotsElapsed > 12000;
-    if (slot - lastEntrySlot >= 110 && committed < state.hello.caps.max_open_positions && freeSol > 0.04 && orders.length < 12) {
+    if (slot - lastEntrySlot >= 55 && committed < state.hello.caps.max_open_positions && freeSol > 0.04 && orders.length < 12) {
       interface Cand { mint: string; score: number; c: Coin }
       const cands: Cand[] = [];
       for (const [mint, c] of coins) {
         if (state.positions.has(mint) || pendingSide(state, mint, 'buy')) continue;
         if ((cooldownUntil.get(mint) ?? 0) > slot) continue;
         if (slot - c.lastTradeSlot > 40) continue;
-        if (c.reserveSol < 1.8 || c.reserveSol > 9) continue;
+        if (c.reserveSol < 6.5 || c.reserveSol > 13) continue;
         const age = slot - (c.createdSlot ?? c.firstSlot);
         const f = flow(c, slot, 250);
         const f60 = flow(c, slot, 70);
         const buyShare = f.buySol + f.sellSol > 0 ? f.buySol / (f.buySol + f.sellSol) : 0;
         if (f.topShare > 0.4) continue;
-        const fresh = age <= 2500 && f.buys >= 12 && f.uniq >= 8 && buyShare >= 0.72 && f.mom >= 0.25 && f.mom <= 1.2;
+        const fresh = age <= 450 && f.buys >= 12 && f.uniq >= 8 && buyShare >= 0.68 && buyShare <= 0.9 && f.mom >= 0.4 && f.mom <= 0.9 && f.buySol >= 7;
         const established = false;
         const churn = churnNeed && f.buys >= 7 && f.uniq >= 5 && buyShare >= 0.6 && f.mom >= 0.08;
         if (!fresh && !established && !churn) continue;
@@ -225,7 +225,7 @@ await runBot({
         if (committed + opened >= state.hello.caps.max_open_positions) break;
         const capSol = Number(state.maxBuyLamports(cand.mint)) / SOL;
         if (capSol < 0.012) continue;
-        const targetFrac = 0.028;
+        const targetFrac = 0.06;
         const want = Math.min(capSol * 0.98, eq * targetFrac, freeSol * 0.45);
         if (want < 0.012) continue;
         orders.push({ side: 'buy', mint: cand.mint, quote_lamports: BigInt(Math.floor(want * SOL)), max_slippage_bps: 1800 });
