@@ -180,10 +180,10 @@ await runBot({
       const f = flow(c, slot, 250);
       const buyShare = f.buySol + f.sellSol > 0 ? f.buySol / (f.buySol + f.sellSol) : 0;
       const nearPeak = c.peak > 0 && c.price >= c.peak * 0.9;
-      if (ratio < 99 || !nearPeak || buyShare < 0.55 || f.buys < 5) continue;
-      if (valueSol >= eq * 0.2) continue;
+      if (ratio < 1.08 || !nearPeak || buyShare < 0.55 || f.buys < 5) continue;
+      if (valueSol >= eq * 0.3) continue;
       const capSol = Number(state.maxBuyLamports(mint)) / SOL;
-      const want = Math.min(capSol * 0.98, eq * 0.05, freeSol * 0.3, eq * 0.2 - valueSol);
+      const want = Math.min(capSol * 0.98, eq * 0.08, freeSol * 0.35, eq * 0.3 - valueSol);
       if (want < 0.012) continue;
       orders.push({ side: 'buy', mint, quote_lamports: BigInt(Math.floor(want * SOL)), max_slippage_bps: 1800 });
       meta.lastAddSlot = slot;
@@ -196,7 +196,7 @@ await runBot({
     const committed = state.committedPositionCount();
     const slotsElapsed = slot - startSlot;
     // Guardrail pressure: if distinct round trips lag, loosen and shrink.
-    const churnNeed = roundTripped.size < 20 && slotsElapsed > 12000;
+    const churnNeed = slotsElapsed > 3500 && roundTripped.size + committed < slotsElapsed / 1500;
     if (slot - lastEntrySlot >= 140 && committed < state.hello.caps.max_open_positions && freeSol > 0.04 && orders.length < 12) {
       interface Cand { mint: string; score: number; c: Coin }
       const cands: Cand[] = [];
@@ -212,7 +212,7 @@ await runBot({
         if (f.topShare > 0.4) continue;
         const fresh = age <= 2500 && f.buys >= 12 && f.uniq >= 8 && buyShare >= 0.72 && f.mom >= 0.4 && f.mom <= 0.95;
         const established = false;
-        const churn = churnNeed && f.buys >= 7 && f.uniq >= 5 && buyShare >= 0.6 && f.mom >= 0.08;
+        const churn = churnNeed && f.buys >= 9 && f.uniq >= 6 && buyShare >= 0.62 && f.mom >= 0.15 && f.mom <= 1.2;
         if (!fresh && !established && !churn) continue;
         if (f60.mom < -0.02) continue; // already rolling over
         if (c.peak > 0 && c.price < c.peak * 0.97) continue; // only near highs
