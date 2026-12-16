@@ -36,6 +36,7 @@ const roundTripped = new Set<string>();
 const boughtBig = new Set<string>();
 let startSlot = -1;
 let ordersSent = 0;
+let lastEntrySlot = -10000;
 
 function priceOf(vq: bigint, vt: bigint): number {
   if (vt === 0n) return 0;
@@ -143,13 +144,13 @@ await runBot({
       const f = flow(c, slot, 200);
       const sellShare = f.buySol + f.sellSol > 0 ? f.sellSol / (f.buySol + f.sellSol) : 0;
       let sellAll = false;
-      if (ratio >= 1.38) sellAll = true;
-      else if (ratio <= 0.84) sellAll = true;                                   // hard stop
+      if (ratio >= 2.6) sellAll = true;
+      else if (ratio <= 0.86) sellAll = true;                                   // hard stop
       else if (meta.peakRatio >= 1.18 && ratio <= meta.peakRatio * 0.9) sellAll = true;
       
       
-      else if (slot - meta.lastHighSlot > 800 && ratio < 1.3) sellAll = true; // stale
-      else if (slot - meta.entrySlot > 3500 && ratio < 1.6) sellAll = true;   // time stop
+      else if (slot - meta.lastHighSlot > 550 && ratio < 1.3) sellAll = true; // stale
+      else if (slot - meta.entrySlot > 2200 && ratio < 1.6) sellAll = true;   // time stop
       else if (sellShare > 0.68 && f.mom < -0.14 && ratio < 1.5 && slot - meta.entrySlot > 300) sellAll = true;
       if (sellAll) {
         orders.push({ side: 'sell', mint, token_amount: h.token_amount, max_slippage_bps: 4500 });
@@ -158,9 +159,9 @@ await runBot({
         continue;
       }
       // Bank part of a big winner, keep a runner.
-      if (!meta.tookProfit && ratio >= 99) {
+      if (!meta.tookProfit && ratio >= 1.45) {
         meta.tookProfit = true;
-        orders.push({ side: 'sell', mint, token_amount: (h.token_amount * 35n) / 100n, max_slippage_bps: 3500 });
+        orders.push({ side: 'sell', mint, token_amount: (h.token_amount * 65n) / 100n, max_slippage_bps: 3500 });
       }
     }
 
@@ -179,7 +180,7 @@ await runBot({
       const f = flow(c, slot, 250);
       const buyShare = f.buySol + f.sellSol > 0 ? f.buySol / (f.buySol + f.sellSol) : 0;
       const nearPeak = c.peak > 0 && c.price >= c.peak * 0.9;
-      if (ratio < 1.12 || !nearPeak || buyShare < 0.55 || f.buys < 5) continue;
+      if (ratio < 99 || !nearPeak || buyShare < 0.55 || f.buys < 5) continue;
       if (valueSol >= eq * 0.2) continue;
       const capSol = Number(state.maxBuyLamports(mint)) / SOL;
       const want = Math.min(capSol * 0.98, eq * 0.05, freeSol * 0.3, eq * 0.2 - valueSol);
@@ -196,21 +197,21 @@ await runBot({
     const slotsElapsed = slot - startSlot;
     // Guardrail pressure: if distinct round trips lag, loosen and shrink.
     const churnNeed = roundTripped.size < 20 && slotsElapsed > 12000;
-    if (committed < state.hello.caps.max_open_positions && freeSol > 0.04 && orders.length < 12) {
+    if (slot - lastEntrySlot >= 110 && committed < state.hello.caps.max_open_positions && freeSol > 0.04 && orders.length < 12) {
       interface Cand { mint: string; score: number; c: Coin }
       const cands: Cand[] = [];
       for (const [mint, c] of coins) {
         if (state.positions.has(mint) || pendingSide(state, mint, 'buy')) continue;
         if ((cooldownUntil.get(mint) ?? 0) > slot) continue;
         if (slot - c.lastTradeSlot > 40) continue;
-        if (c.reserveSol < 2.2 || c.reserveSol > 82) continue;
+        if (c.reserveSol < 1.8 || c.reserveSol > 9) continue;
         const age = slot - (c.createdSlot ?? c.firstSlot);
         const f = flow(c, slot, 250);
         const f60 = flow(c, slot, 70);
         const buyShare = f.buySol + f.sellSol > 0 ? f.buySol / (f.buySol + f.sellSol) : 0;
-        if (f.topShare > 0.55) continue;
-        const fresh = age <= 5000 && f.buys >= 10 && f.uniq >= 6 && buyShare >= 0.66 && f.mom >= 0.2;
-        const established = c.reserveSol >= 11 && f.buys >= 14 && f.uniq >= 8 && buyShare >= 0.63 && f.mom >= 0.32;
+        if (f.topShare > 0.4) continue;
+        const fresh = age <= 2500 && f.buys >= 12 && f.uniq >= 8 && buyShare >= 0.72 && f.mom >= 0.25 && f.mom <= 1.2;
+        const established = false;
         const churn = churnNeed && f.buys >= 7 && f.uniq >= 5 && buyShare >= 0.6 && f.mom >= 0.08;
         if (!fresh && !established && !churn) continue;
         if (f60.mom < -0.09) continue; // already rolling over
@@ -224,7 +225,7 @@ await runBot({
         if (committed + opened >= state.hello.caps.max_open_positions) break;
         const capSol = Number(state.maxBuyLamports(cand.mint)) / SOL;
         if (capSol < 0.012) continue;
-        const targetFrac = churnNeed && roundTripped.size < 14 ? 0.03 : 0.07 + Math.min(0.05, cand.score * 0.012);
+        const targetFrac = 0.028;
         const want = Math.min(capSol * 0.98, eq * targetFrac, freeSol * 0.45);
         if (want < 0.012) continue;
         orders.push({ side: 'buy', mint: cand.mint, quote_lamports: BigInt(Math.floor(want * SOL)), max_slippage_bps: 1800 });
@@ -232,6 +233,7 @@ await runBot({
         freeSol -= want;
         opened++;
         ordersSent++;
+        lastEntrySlot = slot;
       }
     }
     return orders.slice(0, 14);
