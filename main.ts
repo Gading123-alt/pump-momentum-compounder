@@ -145,12 +145,12 @@ await runBot({
       const sellShare = f.buySol + f.sellSol > 0 ? f.sellSol / (f.buySol + f.sellSol) : 0;
       let sellAll = false;
       if (ratio >= 2.6) sellAll = true;
-      else if (ratio <= 0.86) sellAll = true;                                   // hard stop
-      else if (meta.peakRatio >= 1.18 && ratio <= meta.peakRatio * 0.9) sellAll = true;
+      else if (ratio <= 0.93) sellAll = true;                                   // hard stop
+      else if (meta.peakRatio >= 1.1 && ratio <= meta.peakRatio * 0.95) sellAll = true;
       
       
-      else if (slot - meta.lastHighSlot > 550 && ratio < 1.3) sellAll = true; // stale
-      else if (slot - meta.entrySlot > 2200 && ratio < 1.6) sellAll = true;   // time stop
+      else if (slot - meta.lastHighSlot > 400 && ratio < 1.3) sellAll = true; // stale
+      else if (slot - meta.entrySlot > 900 && ratio < 1.6) sellAll = true;   // time stop
       else if (sellShare > 0.68 && f.mom < -0.14 && ratio < 1.5 && slot - meta.entrySlot > 300) sellAll = true;
       if (sellAll) {
         orders.push({ side: 'sell', mint, token_amount: h.token_amount, max_slippage_bps: 4500 });
@@ -159,7 +159,7 @@ await runBot({
         continue;
       }
       // Bank part of a big winner, keep a runner.
-      if (!meta.tookProfit && ratio >= 1.45) {
+      if (!meta.tookProfit && ratio >= 99) {
         meta.tookProfit = true;
         orders.push({ side: 'sell', mint, token_amount: (h.token_amount * 65n) / 100n, max_slippage_bps: 3500 });
       }
@@ -204,13 +204,13 @@ await runBot({
         if (state.positions.has(mint) || pendingSide(state, mint, 'buy')) continue;
         if ((cooldownUntil.get(mint) ?? 0) > slot) continue;
         if (slot - c.lastTradeSlot > 40) continue;
-        if (c.reserveSol < 6.5 || c.reserveSol > 13) continue;
+        if (c.reserveSol < 1.8 || c.reserveSol > 9) continue;
         const age = slot - (c.createdSlot ?? c.firstSlot);
         const f = flow(c, slot, 250);
         const f60 = flow(c, slot, 70);
         const buyShare = f.buySol + f.sellSol > 0 ? f.buySol / (f.buySol + f.sellSol) : 0;
         if (f.topShare > 0.4) continue;
-        const fresh = age <= 450 && f.buys >= 12 && f.uniq >= 8 && buyShare >= 0.68 && buyShare <= 0.9 && f.mom >= 0.4 && f.mom <= 0.9 && f.buySol >= 7;
+        const fresh = age <= 2500 && f.buys >= 12 && f.uniq >= 8 && buyShare >= 0.72 && f.mom >= 0.25 && f.mom <= 1.2;
         const established = false;
         const churn = churnNeed && f.buys >= 7 && f.uniq >= 5 && buyShare >= 0.6 && f.mom >= 0.08;
         if (!fresh && !established && !churn) continue;
