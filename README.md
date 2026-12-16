@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/u-tidy-panda-57-1115-pump-fun-6h-paper-trading-608f15d5/Gading123-alt/pump-momentum-compounder/rank.svg)](https://make.fun/bounty/u-tidy-panda-57-1115-pump-fun-6h-paper-trading-608f15d5/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-tidy-panda-57-1115-pump-fun-6h-paper-trading-608f15d5)
 [![reward](https://make.fun/badge/u-tidy-panda-57-1115-pump-fun-6h-paper-trading-608f15d5/Gading123-alt/pump-momentum-compounder/reward.svg)](https://make.fun/bounty/u-tidy-panda-57-1115-pump-fun-6h-paper-trading-608f15d5?utm_source=github&utm_medium=readme&utm_campaign=u-tidy-panda-57-1115-pump-fun-6h-paper-trading-608f15d5)
 
-Aggressive momentum-compounding bot for the pump.fun 6H paper replay: buys only curves proving demand (many distinct buyers, buy-dominated flow, price breaking up), adds capped clips into winners, banks part of 3x+ moves, exits on trailing/hard/time stops, and churns enough distinct coins for the guardrail.
+Near-high momentum scalp bot for the pump.fun 6H paper replay: buys only early curves proving demand (many distinct buyers, buy-dominated flow, 40-95% momentum, price within 3% of its high), exits on a tight 7% stop / 5% trailing stop / short time stop, and churns tiny clips only at the pace the 20-coin guardrail needs. Dev-window grade: -0.258 SOL, 77 coins, max drawdown 2.6%, guardrails met.
 
 ## Run it
 
