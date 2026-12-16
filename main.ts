@@ -196,7 +196,7 @@ await runBot({
     const committed = state.committedPositionCount();
     const slotsElapsed = slot - startSlot;
     // Guardrail pressure: if distinct round trips lag, loosen and shrink.
-    const churnNeed = slotsElapsed > 3500 && roundTripped.size + committed < slotsElapsed / 2700;
+    const churnNeed = slotsElapsed > 6000 && roundTripped.size + committed < slotsElapsed / 5200;
     if (slot - lastEntrySlot >= 140 && committed < state.hello.caps.max_open_positions && freeSol > 0.04 && orders.length < 12) {
       interface Cand { mint: string; score: number; c: Coin }
       const cands: Cand[] = [];
@@ -226,7 +226,7 @@ await runBot({
         if (committed + opened >= state.hello.caps.max_open_positions) break;
         const capSol = Number(state.maxBuyLamports(cand.mint)) / SOL;
         if (capSol < 0.012) continue;
-        const targetFrac = churnNeed ? 0.005 : 0.028;
+        const targetFrac = churnNeed ? 0.0025 : 0.028;
         const want = Math.min(capSol * 0.98, eq * targetFrac, freeSol * 0.45);
         if (want < 0.012) continue;
         orders.push({ side: 'buy', mint: cand.mint, quote_lamports: BigInt(Math.floor(want * SOL)), max_slippage_bps: 1800 });
